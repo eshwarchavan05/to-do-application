@@ -1,7 +1,3 @@
-<<<<<<< HEAD
-# to-do-application
-its to-do application for the aspiring students task
-=======
 # ⚡ TaskMaster Pro — Full-Stack SaaS Task Management
 
 A production-grade MERN stack task management platform with Kanban boards, real-time collaboration, analytics, and team management.
@@ -263,4 +259,3 @@ npm run build
 
 ## 📄 License
 MIT
->>>>>>> df19ed9 (Initial commit)
