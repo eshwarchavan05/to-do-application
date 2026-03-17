@@ -136,6 +136,12 @@ router.put('/:id', async (req, res, next) => {
 router.patch('/reorder', async (req, res, next) => {
   try {
     const { updates } = req.body; // [{ id, columnId, order }]
+    if (!Array.isArray(updates) || updates.length === 0) {
+      return res.status(400).json({ success: false, message: 'updates must be a non-empty array' });
+    }
+    const bad = updates.find(u => !mongoose.isValidObjectId(u.id) || typeof u.order !== 'number' || !u.columnId);
+    if (bad) return res.status(400).json({ success: false, message: 'Each update needs id, columnId and numeric order' });
+
     const bulkOps = updates.map(({ id, columnId, order }) => ({
       updateOne: {
         filter: { _id: id },
