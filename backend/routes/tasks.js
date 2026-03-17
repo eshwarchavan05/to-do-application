@@ -157,6 +157,7 @@ router.patch('/reorder', async (req, res, next) => {
 router.post('/:id/subtasks', async (req, res, next) => {
   try {
     const task = await Task.findById(req.params.id);
+    if (!task) return res.status(404).json({ success: false, message: 'Task not found' });
     task.subtasks.push({ title: req.body.title });
     await task.save();
     if (req.app.get('io')) req.app.get('io').to(`project:${task.project}`).emit('task:updated', task);
@@ -168,6 +169,7 @@ router.post('/:id/subtasks', async (req, res, next) => {
 router.patch('/:id/subtasks/:subtaskId', async (req, res, next) => {
   try {
     const task = await Task.findById(req.params.id);
+    if (!task) return res.status(404).json({ success: false, message: 'Task not found' });
     const subtask = task.subtasks.id(req.params.subtaskId);
     if (!subtask) return res.status(404).json({ success: false, message: 'Subtask not found' });
     subtask.completed = !subtask.completed;
@@ -182,6 +184,7 @@ router.patch('/:id/subtasks/:subtaskId', async (req, res, next) => {
 router.post('/:id/comments', async (req, res, next) => {
   try {
     const task = await Task.findById(req.params.id);
+    if (!task) return res.status(404).json({ success: false, message: 'Task not found' });
     task.comments.push({ user: req.user._id, text: req.body.text });
     await task.save();
     await task.populate('comments.user', 'name avatar');
@@ -203,6 +206,7 @@ router.post('/:id/comments', async (req, res, next) => {
 router.post('/:id/time/start', async (req, res, next) => {
   try {
     const task = await Task.findById(req.params.id);
+    if (!task) return res.status(404).json({ success: false, message: 'Task not found' });
     task.timeEntries.push({ user: req.user._id, startTime: new Date(), note: req.body.note });
     await task.save();
     res.json({ success: true, entry: task.timeEntries[task.timeEntries.length - 1] });
@@ -213,6 +217,7 @@ router.post('/:id/time/start', async (req, res, next) => {
 router.patch('/:id/time/:entryId/stop', async (req, res, next) => {
   try {
     const task = await Task.findById(req.params.id);
+    if (!task) return res.status(404).json({ success: false, message: 'Task not found' });
     const entry = task.timeEntries.id(req.params.entryId);
     if (!entry) return res.status(404).json({ success: false, message: 'Time entry not found' });
     entry.endTime = new Date();
