@@ -97,6 +97,7 @@ router.put('/:id', async (req, res, next) => {
   try {
     const task = await Task.findById(req.params.id);
     if (!task) return res.status(404).json({ success: false, message: 'Task not found' });
+    const wasDone = task.status === 'done';
 
     const allowedFields = ['title', 'description', 'status', 'priority', 'columnId', 'dueDate',
       'startDate', 'assignees', 'tags', 'estimatedHours', 'progress', 'order', 'customFields'];
@@ -114,8 +115,10 @@ router.put('/:id', async (req, res, next) => {
       { path: 'comments.user', select: 'name avatar' },
     ]);
 
-    if (req.body.status === 'done') {
-      await Project.findByIdAndUpdate(task.project, { $inc: { completedCount: 1 } });
+    // keep completedCount in sync only when the task actually crosses the done boundary
+    const isDone = task.status === 'done';
+    if (isDone !== wasDone) {
+      await Project.findByIdAndUpdate(task.project, { $inc: { completedCount: isDone ? 1 : -1 } });
     }
 
     await Activity.create({
