@@ -4,7 +4,8 @@ const Task = require('../models/Task');
 const Project = require('../models/Project');
 const Activity = require('../models/Activity');
 const Notification = require('../models/Notification');
-const { protect } = require('../middleware/auth');
+const { body, validationResult } = require('express-validator');
+const { protect, requireProjectRole } = require('../middleware/auth');
 
 router.use(protect);
 
@@ -43,7 +44,16 @@ router.get('/:id', async (req, res, next) => {
 });
 
 // POST create task
-router.post('/', async (req, res, next) => {
+router.post('/', [
+  body('project').isMongoId().withMessage('Valid project id required'),
+  body('title').trim().notEmpty().withMessage('Title required').isLength({ max: 200 }),
+  body('priority').optional().isIn(['critical', 'high', 'medium', 'low']),
+  body('status').optional().isIn(['backlog', 'todo', 'in-progress', 'review', 'done']),
+], async (req, res, next) => {
+  const errors = validationResult(req);
+  if (!errors.isEmpty()) return res.status(400).json({ success: false, message: errors.array()[0].msg });
+  next();
+}, requireProjectRole('admin', 'member'), async (req, res, next) => {
   try {
     const { project, title, description, status, priority, columnId, dueDate, startDate, assignees, tags, estimatedHours } = req.body;
     const lastTask = await Task.findOne({ project, columnId }).sort('-order');
