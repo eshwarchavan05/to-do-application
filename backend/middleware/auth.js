@@ -26,21 +26,26 @@ const requireRole = (...roles) => (req, res, next) => {
 };
 
 const requireProjectRole = (...roles) => async (req, res, next) => {
-  const Project = require('../models/Project');
-  const project = await Project.findById(req.params.projectId || req.body.project);
-  if (!project) return res.status(404).json({ success: false, message: 'Project not found' });
+  try {
+    const Project = require('../models/Project');
+    const project = await Project.findById(req.params.projectId || req.body.project);
+    if (!project) return res.status(404).json({ success: false, message: 'Project not found' });
 
-  const isOwner = project.owner.toString() === req.user._id.toString();
-  const member = project.members.find(m => m.user.toString() === req.user._id.toString());
-  const memberRole = isOwner ? 'admin' : member?.role;
+    const isOwner = project.owner.toString() === req.user._id.toString();
+    const member = project.members.find(m => m.user.toString() === req.user._id.toString());
+    const memberRole = isOwner ? 'admin' : member?.role;
 
-  if (!memberRole || (!isOwner && !roles.includes(memberRole))) {
-    return res.status(403).json({ success: false, message: 'Insufficient project permissions' });
+    if (!memberRole || (!isOwner && !roles.includes(memberRole))) {
+      return res.status(403).json({ success: false, message: 'Insufficient project permissions' });
+    }
+
+    req.project = project;
+    req.projectRole = memberRole;
+    next();
+  } catch (err) {
+    // express 4 doesn't catch rejected promises from middleware
+    next(err);
   }
-
-  req.project = project;
-  req.projectRole = memberRole;
-  next();
 };
 
 module.exports = { protect, requireRole, requireProjectRole };
