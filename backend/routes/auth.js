@@ -58,7 +58,12 @@ router.put('/profile', protect, async (req, res, next) => {
   } catch (err) { next(err); }
 });
 
-router.put('/change-password', protect, async (req, res, next) => {
+router.put('/change-password', protect, [
+  body('currentPassword').notEmpty().withMessage('Current password required'),
+  body('newPassword').isLength({ min: 6 }).withMessage('New password must be at least 6 characters'),
+], async (req, res, next) => {
+  const errors = validationResult(req);
+  if (!errors.isEmpty()) return res.status(400).json({ success: false, message: errors.array()[0].msg });
   try {
     const { currentPassword, newPassword } = req.body;
     const user = await User.findById(req.user._id).select('+password');
