@@ -19,13 +19,21 @@ router.get('/project/:projectId', async (req, res, next) => {
     if (assignee) filter.assignees = assignee;
     if (search) filter.$text = { $search: search };
 
-    const tasks = await Task.find(filter)
-      .populate('assignees', 'name avatar email')
-      .populate('creator', 'name avatar')
-      .populate('comments.user', 'name avatar')
-      .sort({ order: 1, createdAt: -1 });
+    const pageNum = Math.max(parseInt(page, 10) || 1, 1);
+    const perPage = Math.min(Math.max(parseInt(limit, 10) || 100, 1), 500);
 
-    res.json({ success: true, tasks });
+    const [tasks, total] = await Promise.all([
+      Task.find(filter)
+        .populate('assignees', 'name avatar email')
+        .populate('creator', 'name avatar')
+        .populate('comments.user', 'name avatar')
+        .sort({ order: 1, createdAt: -1 })
+        .skip((pageNum - 1) * perPage)
+        .limit(perPage),
+      Task.countDocuments(filter),
+    ]);
+
+    res.json({ success: true, tasks, total, page: pageNum, pages: Math.ceil(total / perPage) });
   } catch (err) { next(err); }
 });
 
