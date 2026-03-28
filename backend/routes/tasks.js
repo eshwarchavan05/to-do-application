@@ -173,7 +173,11 @@ router.patch('/reorder', async (req, res, next) => {
 });
 
 // POST add subtask
-router.post('/:id/subtasks', async (req, res, next) => {
+router.post('/:id/subtasks', [
+  body('title').trim().notEmpty().withMessage('Subtask title required'),
+], async (req, res, next) => {
+  const errors = validationResult(req);
+  if (!errors.isEmpty()) return res.status(400).json({ success: false, message: errors.array()[0].msg });
   try {
     const task = await Task.findById(req.params.id);
     if (!task) return res.status(404).json({ success: false, message: 'Task not found' });
@@ -200,7 +204,12 @@ router.patch('/:id/subtasks/:subtaskId', async (req, res, next) => {
 });
 
 // POST add comment
-router.post('/:id/comments', async (req, res, next) => {
+router.post('/:id/comments', [
+  body('text').trim().notEmpty().withMessage('Comment cannot be empty')
+    .isLength({ max: 2000 }).withMessage('Comment is too long'),
+], async (req, res, next) => {
+  const errors = validationResult(req);
+  if (!errors.isEmpty()) return res.status(400).json({ success: false, message: errors.array()[0].msg });
   try {
     const task = await Task.findById(req.params.id);
     if (!task) return res.status(404).json({ success: false, message: 'Task not found' });
