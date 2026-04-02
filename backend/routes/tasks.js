@@ -243,6 +243,8 @@ router.post('/:id/time/start', async (req, res, next) => {
   try {
     const task = await Task.findById(req.params.id);
     if (!task) return res.status(404).json({ success: false, message: 'Task not found' });
+    const running = task.timeEntries.find(e => !e.endTime && e.user?.toString() === req.user._id.toString());
+    if (running) return res.status(409).json({ success: false, message: 'Timer already running', entry: running });
     task.timeEntries.push({ user: req.user._id, startTime: new Date(), note: req.body.note });
     await task.save();
     res.json({ success: true, entry: task.timeEntries[task.timeEntries.length - 1] });
@@ -256,6 +258,10 @@ router.patch('/:id/time/:entryId/stop', async (req, res, next) => {
     if (!task) return res.status(404).json({ success: false, message: 'Task not found' });
     const entry = task.timeEntries.id(req.params.entryId);
     if (!entry) return res.status(404).json({ success: false, message: 'Time entry not found' });
+    if (entry.endTime) return res.status(400).json({ success: false, message: 'Timer already stopped' });
+    if (entry.user?.toString() !== req.user._id.toString()) {
+      return res.status(403).json({ success: false, message: 'You can only stop your own timer' });
+    }
     entry.endTime = new Date();
     entry.duration = Math.round((entry.endTime - entry.startTime) / 60000);
     task.totalTimeLogged = task.timeEntries.reduce((sum, e) => sum + (e.duration || 0), 0);
