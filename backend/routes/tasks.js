@@ -9,6 +9,12 @@ const { protect, requireProjectRole } = require('../middleware/auth');
 
 router.use(protect);
 
+// broadcast to everyone viewing the project board
+const emitToProject = (req, projectId, event, payload) => {
+  const io = req.app.get('io');
+  if (io) io.to(`project:${projectId}`).emit(event, payload);
+};
+
 // GET tasks for a project
 router.get('/project/:projectId', async (req, res, next) => {
   try {
@@ -101,10 +107,7 @@ router.post('/', [
       targetType: 'task', targetId: task._id, targetTitle: title,
     });
 
-    // Emit via socket if available
-    if (req.app.get('io')) {
-      req.app.get('io').to(`project:${project}`).emit('task:created', task);
-    }
+    emitToProject(req, project, 'task:created', task);
 
     res.status(201).json({ success: true, task });
   } catch (err) { next(err); }
@@ -145,9 +148,7 @@ router.put('/:id', async (req, res, next) => {
       metadata: { changes: Object.keys(req.body) },
     });
 
-    if (req.app.get('io')) {
-      req.app.get('io').to(`project:${task.project}`).emit('task:updated', task);
-    }
+    emitToProject(req, task.project, 'task:updated', task);
 
     res.json({ success: true, task });
   } catch (err) { next(err); }
@@ -191,7 +192,7 @@ router.post('/:id/subtasks', [
     if (!task) return res.status(404).json({ success: false, message: 'Task not found' });
     task.subtasks.push({ title: req.body.title });
     await task.save();
-    if (req.app.get('io')) req.app.get('io').to(`project:${task.project}`).emit('task:updated', task);
+    emitToProject(req, task.project, 'task:updated', task);
     res.json({ success: true, subtasks: task.subtasks });
   } catch (err) { next(err); }
 });
@@ -206,7 +207,7 @@ router.patch('/:id/subtasks/:subtaskId', async (req, res, next) => {
     subtask.completed = !subtask.completed;
     subtask.completedAt = subtask.completed ? new Date() : null;
     await task.save();
-    if (req.app.get('io')) req.app.get('io').to(`project:${task.project}`).emit('task:updated', task);
+    emitToProject(req, task.project, 'task:updated', task);
     res.json({ success: true, subtasks: task.subtasks, progress: task.progress });
   } catch (err) { next(err); }
 });
@@ -230,9 +231,7 @@ router.post('/:id/comments', [
       targetType: 'task', targetId: task._id, targetTitle: task.title,
     });
 
-    if (req.app.get('io')) {
-      req.app.get('io').to(`project:${task.project}`).emit('task:updated', task);
-    }
+    emitToProject(req, task.project, 'task:updated', task);
 
     res.json({ success: true, comments: task.comments });
   } catch (err) { next(err); }
@@ -280,9 +279,7 @@ router.delete('/:id', async (req, res, next) => {
       project: task.project, user: req.user._id, action: 'deleted',
       targetType: 'task', targetTitle: task.title,
     });
-    if (req.app.get('io')) {
-      req.app.get('io').to(`project:${task.project}`).emit('task:deleted', { taskId: task._id });
-    }
+    emitToProject(req, task.project, 'task:deleted', { taskId: task._id });
     res.json({ success: true, message: 'Task deleted' });
   } catch (err) { next(err); }
 });
