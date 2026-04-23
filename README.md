@@ -135,8 +135,8 @@ taskmaster-pro/
 ### 1. Clone & install
 
 ```bash
-git clone <repo-url>
-cd taskmaster-pro
+git clone https://github.com/eshwarchavan05/to-do-application.git
+cd to-do-application
 
 # Backend
 cd backend
@@ -176,6 +176,11 @@ cd frontend && npm start
 App: `http://localhost:3000`  
 API: `http://localhost:5000/api`
 
+**Demo data (optional):**
+```bash
+cd backend && npm run seed   # creates demo@taskmaster.dev / demo123
+```
+
 ---
 
 ## 📡 API Reference
@@ -206,7 +211,7 @@ API: `http://localhost:5000/api`
 ### Tasks `/api/tasks`
 | Method | Route | Description |
 |---|---|---|
-| GET | `/project/:projectId` | Project tasks |
+| GET | `/project/:projectId` | Project tasks (`?page=&limit=&status=&priority=&search=`) |
 | GET | `/:id` | Single task |
 | POST | `/` | Create task |
 | PUT | `/:id` | Update task |
@@ -215,7 +220,7 @@ API: `http://localhost:5000/api`
 | POST | `/:id/subtasks` | Add subtask |
 | PATCH | `/:id/subtasks/:subtaskId` | Toggle subtask |
 | POST | `/:id/comments` | Add comment |
-| POST | `/:id/time/start` | Start timer |
+| POST | `/:id/time/start` | Start timer (409 if one is already running) |
 | PATCH | `/:id/time/:entryId/stop` | Stop timer |
 
 ### Analytics `/api/analytics`
