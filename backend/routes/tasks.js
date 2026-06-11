@@ -164,6 +164,15 @@ router.patch('/reorder', async (req, res, next) => {
     const bad = updates.find(u => !mongoose.isValidObjectId(u.id) || typeof u.order !== 'number' || !u.columnId);
     if (bad) return res.status(400).json({ success: false, message: 'Each update needs id, columnId and numeric order' });
 
+    // dragging across the "done" column should move completedCount too
+    const before = await Task.find({ _id: { $in: updates.map(u => u.id) } }).select('status project');
+    const doneDelta = {};
+    for (const t of before) {
+      const next = updates.find(u => u.id === t._id.toString());
+      const delta = (next.columnId === 'done') - (t.status === 'done');
+      if (delta) doneDelta[t.project] = (doneDelta[t.project] || 0) + delta;
+    }
+
     const bulkOps = updates.map(({ id, columnId, order }) => ({
       updateOne: {
         filter: { _id: id },
@@ -171,6 +180,8 @@ router.patch('/reorder', async (req, res, next) => {
       },
     }));
     await Task.bulkWrite(bulkOps);
+    await Promise.all(Object.entries(doneDelta).map(([projectId, n]) =>
+      Project.findByIdAndUpdate(projectId, { $inc: { completedCount: n } })));
 
     if (req.app.get('io') && updates[0]) {
       const task = await Task.findById(updates[0].id);
