@@ -10,6 +10,11 @@ services:
       - mongo_data:/data/db
     environment:
       MONGO_INITDB_DATABASE: taskmaster_pro
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping')"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
 
   backend:
     build: ./backend
@@ -23,7 +28,8 @@ services:
       - CLIENT_URL=http://localhost:3000
       - NODE_ENV=production
     depends_on:
-      - mongodb
+      mongodb:
+        condition: service_healthy
 
   frontend:
     build: ./frontend
