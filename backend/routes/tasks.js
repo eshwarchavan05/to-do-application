@@ -285,7 +285,9 @@ router.delete('/:id', async (req, res, next) => {
   try {
     const task = await Task.findByIdAndDelete(req.params.id);
     if (!task) return res.status(404).json({ success: false, message: 'Task not found' });
-    await Project.findByIdAndUpdate(task.project, { $inc: { taskCount: -1 } });
+    await Project.findByIdAndUpdate(task.project, {
+      $inc: { taskCount: -1, completedCount: task.status === 'done' ? -1 : 0 },
+    });
     await Activity.create({
       project: task.project, user: req.user._id, action: 'deleted',
       targetType: 'task', targetTitle: task.title,
